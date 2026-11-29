@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src https: data:">
+<style>
+  html,body{margin:0;background:transparent;font-family:Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+  .card{box-sizing:border-box;width:400px;margin:0;background:#111;color:#fff;border-radius:4px;clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,0 100%);padding:18px 20px 20px;-webkit-app-region:drag;animation:in .25s cubic-bezier(.2,.8,.2,1)}
+  @keyframes in{from{transform:translateY(16px);opacity:0}}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .label{font-size:11px;font-weight:700;letter-spacing:.14em;color:#A8A49C}
+  .lamps{display:flex;gap:6px;margin-right:22px}
+  .lamp{width:10px;height:6px;background:#3A3936}
+  .lamp.l1{animation:blink 1s infinite}.lamp.l4{animation:blink 1s .5s infinite}
+  @keyframes blink{50%{background:#E6CFA3}}
+  .who{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+  .av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:21px;background:#5E5B55;overflow:hidden;flex:none}
+  .av img{width:100%;height:100%;object-fit:cover}
+  .name{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .sub{font-size:13px;color:#A8A49C;margin-top:2px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;-webkit-app-region:no-drag}
+  button{height:48px;border-radius:4px;font:600 15px inherit;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+  .decline{background:transparent;border:1px solid #3A3936;color:#FF8A80}
+  .decline:hover{border-color:#6b6862}
+  .accept{background:#166534;border:1px solid #166534;color:#fff}
+  .accept:hover{background:#13562c}
+  svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:square}
+</style>
+</head>
+<body>
+<div class="card" id="card" hidden>
+  <div class="top"><span class="label">VLORO · CENTRALE</span><span class="lamps"><span class="lamp"></span><span class="lamp l1"></span><span class="lamp"></span><span class="lamp"></span><span class="lamp l4"></span><span class="lamp"></span></span></div>
+  <div class="who"><span class="av" id="av"></span><div><div class="name" id="name"></div><div class="sub" id="sub"></div></div></div>
+  <div class="actions">
+    <button class="decline" id="no"><svg viewBox="0 0 24 24"><path d="M3 14c5-5 13-5 18 0l-2.5 3-3.5-1.5v-3a10 10 0 0 0-6 0v3L5.5 17z"/></svg>Weigeren</button>
+    <button class="accept" id="yes"><svg viewBox="0 0 24 24" id="ic"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Opnemen</button>
+  </div>
+</div>
+<script>
+  let id = null;
+  const COLORS = ["#A8C3A0", "#1A4FB8", "#B8893A", "#166534", "#5E5B55"];
+  const color = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+  window.card.onShow((d) => {
+    id = d.id;
+    const av = document.getElementById("av");
+    const initials = d.name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+    av.textContent = "";
+    if (d.avatarUrl) { const img = new Image(); img.referrerPolicy = "no-referrer"; img.src = d.avatarUrl; av.appendChild(img); } else av.textContent = initials;
+    av.style.background = color(d.fromId || d.name);
+    document.getElementById("name").textContent = d.name;
+    document.getElementById("sub").textContent = (d.video ? "videobelt je" : "belt je") + " · intern";
+    if (d.video) document.getElementById("ic").innerHTML = '<rect x="3" y="6" width="13" height="12"/><path d="M16 10l5-3v10l-5-3"/>';
+    document.getElementById("card").hidden = false;
+  });
+  document.getElementById("yes").onclick = () => id && window.card.answer(id);
+  document.getElementById("no").onclick = () => id && window.card.decline(id);
+</script>
+</body>
+</html>

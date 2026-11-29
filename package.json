@@ -1,0 +1,73 @@
+{
+  "name": "vloro-tel",
+  "productName": "vloro tel",
+  "version": "1.0.1",
+  "description": "vloro tel voor de computer",
+  "main": "src/main.js",
+  "author": "vloro",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac --universal --publish never && bash scripts/mac-sign.sh",
+    "dist:win": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "nl.vloro.tel",
+    "productName": "vloro tel",
+    "artifactName": "vloro-tel-${os}.${ext}",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "build/tray*.png"
+    ],
+    "protocols": [
+      {
+        "name": "vloro tel",
+        "schemes": [
+          "vlorotel"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.business",
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "vloro tel gebruikt je microfoon om te bellen en te vergaderen.",
+        "NSCameraUsageDescription": "vloro tel gebruikt je camera voor videogesprekken en meetings.",
+        "LSUIElement": false
+      }
+    },
+    "dmg": {
+      "title": "vloro tel"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "vloro tel"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vloro-nl/tel-desktop"
+  }
+}

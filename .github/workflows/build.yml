@@ -1,0 +1,64 @@
+name: Bouwen en uitbrengen
+# Elke push naar main: nieuwe versie (1.1.<nummer>) voor macOS en Windows, als 'latest' release.
+# De apps zoeken zelf naar die release en werken zichzelf bij.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            script: dist:mac
+            files: |
+              dist/vloro-tel-mac.dmg
+              dist/vloro-tel-mac.zip
+          - os: windows-latest
+            script: dist:win
+            files: dist/vloro-tel-win.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Versienummer
+        shell: bash
+        run: npm version "1.1.${{ github.run_number }}" --no-git-tag-version
+      - name: Bouwen
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          # Vast, zelf gemaakt certificaat: macOS onthoudt dan je toestemmingen na een update
+          MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: npm run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: ${{ matrix.files }}
+          retention-days: 14
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: out
+      - name: Release maken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "v1.1.${{ github.run_number }}" out/*/* \
+            --title "vloro tel 1.1.${{ github.run_number }}" \
+            --notes "macOS: open vloro-tel-mac.dmg en sleep vloro tel naar Apps (eerste keer: rechtsklik → Open). Windows: start vloro-tel-win.exe. Daarna werkt de app zichzelf bij." \
+            --target "${{ github.sha }}" --latest
