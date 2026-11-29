@@ -10,6 +10,7 @@ const {
   desktopCapturer,
   ipcMain,
   nativeImage,
+  powerMonitor,
   screen,
   session,
   shell,
@@ -30,6 +31,8 @@ let ringing = null; // { id, name, video }
 let inCall = false;
 let callLive = false; // gesprek is opgenomen
 let pendingDeepLink = null;
+let myStatus = null; // { status, options: [{id,label}] }
+let away = false; // automatisch afwezig gezet
 
 // Eén keer openen; een tweede start (of vlorotel://-link op Windows) gaat naar het bestaande venster
 if (!app.requestSingleInstanceLock()) {
@@ -92,7 +95,9 @@ function createWindow() {
     },
   });
   win.webContents.setUserAgent(`${win.webContents.getUserAgent()} VloroTel/${app.getVersion()}`);
-  win.once("ready-to-show", () => win.show());
+  // Vanzelf gestart bij inloggen: stil in de menubalk, niet meteen een venster
+  const atLogin = process.argv.includes("--bij-inloggen") || (isMac && app.getLoginItemSettings().wasOpenedAtLogin);
+  win.once("ready-to-show", () => !atLogin && win.show());
 
   // Inloggen met Google kan niet in de app zelf: in de gewone browser, daarna terug via vlorotel://
   const external = (url) => {
@@ -191,6 +196,7 @@ function showCard(info) {
       alwaysOnTop: true,
       focusable: true,
       show: false,
+      ...(isMac ? { type: "panel" } : {}),
       webPreferences: { preload: path.join(__dirname, "card-preload.js"), contextIsolation: true, sandbox: true },
     });
     card.setAlwaysOnTop(true, "screen-saver");
@@ -279,6 +285,10 @@ ipcMain.on("notify-close", (_e, tag) => {
   notices.delete(tag);
 });
 ipcMain.on("update-check", () => checkNow());
+ipcMain.on("status", (_e, json) => {
+  try { myStatus = JSON.parse(json); } catch { return; }
+  updateTray();
+});
 ipcMain.on("unread", (_e, n) => {
   const count = Number(n) || 0;
   if (isMac) app.dock?.setBadge(count ? String(count) : "");
@@ -289,15 +299,23 @@ ipcMain.on("unread", (_e, n) => {
 
 function updateTray() {
   if (!tray) return;
-  const login = app.getLoginItemSettings().openAtLogin;
-  tray.setToolTip(inCall ? "vloro telefoon · in gesprek" : "vloro telefoon");
+  const login = app.getLoginItemSettings(isMac ? undefined : { args: ["--bij-inloggen"] }).openAtLogin;
+  const label = myStatus?.options.find((o) => o.id === myStatus.status)?.label;
+  tray.setToolTip(inCall ? "vloro telefoon · in gesprek" : label ? `vloro telefoon · ${label}` : "vloro telefoon");
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: inCall ? "Naar gesprek" : "vloro telefoon openen", click: () => { showWindow(); if (inCall) win?.loadURL(`${BASE}/gesprek`); } },
+      ...(myStatus
+        ? [
+            { type: "separator" },
+            { label: "Status", enabled: false },
+            ...myStatus.options.map((o) => ({ label: o.label, type: "radio", checked: o.id === myStatus.status, click: () => { away = false; toWeb("set-status", o.id); } })),
+          ]
+        : []),
       { type: "separator" },
       ...(updateReady() ? [{ label: `Bijwerken naar ${updateReady()}`, click: () => void install() }, { type: "separator" }] : []),
       { label: "Controleren op updates", click: () => checkNow() },
-      { label: "Starten bij inloggen", type: "checkbox", checked: login, click: (i) => { app.setLoginItemSettings({ openAtLogin: i.checked, openAsHidden: true }); updateTray(); } },
+      { label: "Starten bij inloggen", type: "checkbox", checked: login, click: (i) => { setLogin(i.checked); updateTray(); } },
       { type: "separator" },
       { label: "Stoppen", click: () => { quitting = true; app.quit(); } },
       { label: `Versie ${app.getVersion()}`, enabled: false },
@@ -373,6 +391,38 @@ async function setupPermissions() {
   }
 }
 
+/* ---------- Vanzelf afwezig ----------
+   Mac op slot, slaapstand of 10 minuten niets gedaan: afwezig. Terug: je oude status. */
+const IDLE_SEC = 10 * 60;
+function setAway(on) {
+  if (on === away || (on && inCall)) return;
+  away = on;
+  toWeb("away", on ? "1" : "0");
+}
+function watchAway() {
+  powerMonitor.on("lock-screen", () => setAway(true));
+  powerMonitor.on("suspend", () => setAway(true));
+  powerMonitor.on("unlock-screen", () => setAway(false));
+  powerMonitor.on("resume", () => setTimeout(() => powerMonitor.getSystemIdleState(60) === "active" && setAway(false), 2000));
+  setInterval(() => {
+    const idle = powerMonitor.getSystemIdleTime();
+    if (idle >= IDLE_SEC) setAway(true);
+    else if (away && idle < 30 && powerMonitor.getSystemIdleState(60) !== "locked") setAway(false);
+  }, 30_000);
+}
+
+function setLogin(on) {
+  app.setLoginItemSettings({ openAtLogin: on, ...(isMac ? {} : { args: ["--bij-inloggen"] }) });
+}
+
+/** Eerste keer: vanzelf starten als je inlogt (uit te zetten in het menu). */
+function loginDefault() {
+  const prefs = readPrefs();
+  if (prefs.loginDefault) return;
+  setLogin(true);
+  writePrefs({ ...readPrefs(), loginDefault: true });
+}
+
 /* ---------- Start ---------- */
 
 app.whenReady().then(async () => {
@@ -400,6 +450,9 @@ app.whenReady().then(async () => {
 
   createWindow();
   createTray();
+  loginDefault();
+  updateTray();
+  watchAway();
   win.webContents.once("did-finish-load", () => void setupPermissions());
   startUpdater({
     // Zelf gevraagd (knop): alleen niet tijdens een gesprek. Automatisch: ook niet als je de app gebruikt.

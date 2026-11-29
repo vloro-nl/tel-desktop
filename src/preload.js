@@ -21,4 +21,5 @@ contextBridge.exposeInMainWorld("VloroApp", {
   checkUpdate: () => ipcRenderer.send("update-check"),
   notify: (json) => ipcRenderer.send("notify", json),
   notifyClose: (tag) => ipcRenderer.send("notify-close", tag),
+  status: (json) => ipcRenderer.send("status", json),
 });
