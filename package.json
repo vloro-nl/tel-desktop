@@ -1,8 +1,8 @@
 {
   "name": "vloro-tel",
-  "productName": "vloro tel",
+  "productName": "vloro telefoon",
   "version": "1.0.1",
-  "description": "vloro tel voor de computer",
+  "description": "vloro telefoon voor de computer",
   "main": "src/main.js",
   "author": "vloro",
   "private": true,
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "nl.vloro.tel",
-    "productName": "vloro tel",
+    "productName": "vloro telefoon",
     "artifactName": "vloro-tel-${os}.${ext}",
     "directories": {
       "buildResources": "build",
@@ -29,7 +29,7 @@
     ],
     "protocols": [
       {
-        "name": "vloro tel",
+        "name": "vloro telefoon",
         "schemes": [
           "vlorotel"
         ]
@@ -46,13 +46,13 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "vloro tel gebruikt je microfoon om te bellen en te vergaderen.",
-        "NSCameraUsageDescription": "vloro tel gebruikt je camera voor videogesprekken en meetings.",
+        "NSMicrophoneUsageDescription": "vloro telefoon gebruikt je microfoon om te bellen en te vergaderen.",
+        "NSCameraUsageDescription": "vloro telefoon gebruikt je camera voor videogesprekken en meetings.",
         "LSUIElement": false
       }
     },
     "dmg": {
-      "title": "vloro tel"
+      "title": "vloro telefoon"
     },
     "win": {
       "target": [
@@ -63,7 +63,7 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "shortcutName": "vloro tel"
+      "shortcutName": "vloro telefoon"
     }
   },
   "repository": {

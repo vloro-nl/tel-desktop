@@ -59,6 +59,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release create "v1.1.${{ github.run_number }}" out/*/* \
-            --title "vloro tel 1.1.${{ github.run_number }}" \
-            --notes "macOS: open vloro-tel-mac.dmg en sleep vloro tel naar Apps (eerste keer: rechtsklik → Open). Windows: start vloro-tel-win.exe. Daarna werkt de app zichzelf bij." \
+            --title "vloro telefoon 1.1.${{ github.run_number }}" \
+            --notes "macOS: open vloro-tel-mac.dmg en sleep vloro telefoon naar Apps (eerste keer: rechtsklik → Open). Windows: start vloro-tel-win.exe. Daarna werkt de app zichzelf bij." \
             --target "${{ github.sha }}" --latest

@@ -1,4 +1,4 @@
-// vloro tel voor macOS en Windows: app.vloro.tel in een eigen venster,
+// vloro telefoon voor macOS en Windows: app.vloro.tel in een eigen venster,
 // met een zwevende belkaart boven alles als iemand belt.
 const {
   app,
@@ -79,7 +79,7 @@ function createWindow() {
     minWidth: 380,
     minHeight: 560,
     backgroundColor: "#F3F1EC",
-    title: "vloro tel",
+    title: "vloro telefoon",
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -122,7 +122,7 @@ function createWindow() {
           minHeight: 160,
           x: workArea.x + workArea.width - 340 - 24,
           y: workArea.y + workArea.height - 230 - 24,
-          title: "vloro tel",
+          title: "vloro telefoon",
           alwaysOnTop: true,
           frame: false,
           resizable: true,
@@ -264,7 +264,7 @@ ipcMain.on("notify", (_e, json) => {
   // Niet melden als je het venster al voor je hebt
   if (win && win.isVisible() && win.isFocused() && !o.always) return;
   notices.get(o.tag)?.close();
-  const n = new Notification({ title: String(o.title || "vloro tel"), body: String(o.body || ""), silent: false });
+  const n = new Notification({ title: String(o.title || "vloro telefoon"), body: String(o.body || ""), silent: false });
   n.on("click", () => {
     showWindow();
     toWeb("notice", JSON.stringify(o.data || {}));
@@ -288,10 +288,10 @@ ipcMain.on("unread", (_e, n) => {
 function updateTray() {
   if (!tray) return;
   const login = app.getLoginItemSettings().openAtLogin;
-  tray.setToolTip(inCall ? "vloro tel · in gesprek" : "vloro tel");
+  tray.setToolTip(inCall ? "vloro telefoon · in gesprek" : "vloro telefoon");
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: inCall ? "Naar gesprek" : "vloro tel openen", click: () => { showWindow(); if (inCall) win?.loadURL(`${BASE}/gesprek`); } },
+      { label: inCall ? "Naar gesprek" : "vloro telefoon openen", click: () => { showWindow(); if (inCall) win?.loadURL(`${BASE}/gesprek`); } },
       { type: "separator" },
       ...(updateReady() ? [{ label: `Bijwerken naar ${updateReady()}`, click: () => void install() }, { type: "separator" }] : []),
       { label: "Starten bij inloggen", type: "checkbox", checked: login, click: (i) => { app.setLoginItemSettings({ openAtLogin: i.checked, openAsHidden: true }); updateTray(); } },
@@ -326,7 +326,7 @@ async function setupPermissions() {
   if (!isMac) {
     const prefs = readPrefs();
     if (!prefs.welcomed && Notification.isSupported()) {
-      new Notification({ title: "vloro tel staat klaar", body: "Je krijgt hier een melding als iemand belt of je een bericht stuurt." }).show();
+      new Notification({ title: "vloro telefoon staat klaar", body: "Je krijgt hier een melding als iemand belt of je een bericht stuurt." }).show();
       writePrefs({ ...prefs, welcomed: true });
     }
     return;
@@ -337,7 +337,7 @@ async function setupPermissions() {
     await dialog.showMessageBox(win, {
       type: "info",
       buttons: ["Doorgaan"],
-      message: "Welkom bij vloro tel",
+      message: "Welkom bij vloro telefoon",
       detail:
         "Om te kunnen bellen en vergaderen vraagt macOS zo om toestemming voor:\n\n" +
         "• je microfoon (bellen)\n• je camera (videobellen)\n• meldingen (als iemand belt of je een bericht stuurt)\n• schermopname (je scherm delen)\n\n" +
@@ -346,7 +346,7 @@ async function setupPermissions() {
     await systemPreferences.askForMediaAccess("microphone").catch(() => {});
     await systemPreferences.askForMediaAccess("camera").catch(() => {});
     // Eerste melding: hiermee vraagt macOS om meldingen toe te staan
-    if (Notification.isSupported()) new Notification({ title: "vloro tel staat klaar", body: "Zo zie je het als iemand belt of je een bericht stuurt." }).show();
+    if (Notification.isSupported()) new Notification({ title: "vloro telefoon staat klaar", body: "Zo zie je het als iemand belt of je een bericht stuurt." }).show();
     // Schermopname: macOS vraagt pas bij een eerste poging
     if (status("screen") !== "granted") await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 1, height: 1 } }).catch(() => {});
     writePrefs({ ...prefs, setupDone: true });
@@ -363,8 +363,8 @@ async function setupPermissions() {
       type: "warning",
       buttons: ["Instellingen openen", "Later"],
       defaultId: 0,
-      message: `vloro tel mag je ${missing.map((m) => m[0]).join(" en ")} niet gebruiken`,
-      detail: "Zet vloro tel aan in Systeeminstellingen → Privacy en beveiliging, en start de app daarna opnieuw.",
+      message: `vloro telefoon mag je ${missing.map((m) => m[0]).join(" en ")} niet gebruiken`,
+      detail: "Zet vloro telefoon aan in Systeeminstellingen → Privacy en beveiliging, en start de app daarna opnieuw.",
     });
     if (response === 0) privacyPane(missing[0][1]);
   }

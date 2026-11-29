@@ -18,7 +18,8 @@ const newer = (a, b) => {
   return false;
 };
 
-let ready = null; // { version, apply: () => Promise<void> }
+let ready = null;
+let relaunchPath = null; // als de app een andere naam krijgt // { version, apply: () => Promise<void> }
 let busy = false;
 const log = (...a) => console.log("[update]", ...a);
 
@@ -74,6 +75,12 @@ async function check() {
           await fsp.rename(current, old);
           await fsp.rename(tmp, current);
           fsp.rm(old, { recursive: true, force: true }).catch(() => {});
+          // Nieuwe naam voor de app? Dan ook het bestand hernoemen.
+          const named = path.join(path.dirname(current), fresh);
+          if (named !== current && !fs.existsSync(named)) {
+            await fsp.rename(current, named);
+            relaunchPath = path.join(named, "Contents", "MacOS", path.basename(process.execPath).replace(/^vloro tel$/, "vloro telefoon"));
+          }
         },
       };
     } else {
@@ -103,7 +110,7 @@ async function install(relaunch = true) {
   ready = null;
   try {
     await r.apply(relaunch);
-    if (isMac && relaunch) app.relaunch();
+    if (isMac && relaunch) app.relaunch(relaunchPath && fs.existsSync(relaunchPath) ? { execPath: relaunchPath } : undefined);
     app.exit(0);
     return true;
   } catch (e) {

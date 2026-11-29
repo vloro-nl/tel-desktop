@@ -3,7 +3,7 @@
 # de zip (voor automatische updates) en de dmg (voor de eerste installatie).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APP="dist/mac-universal/vloro tel.app"
+APP="dist/mac-universal/vloro telefoon.app"
 [ -d "$APP" ] || { echo "Geen app gevonden"; exit 1; }
 if [ -n "${MAC_CERT_P12:-}" ]; then
   KC="$RUNNER_TEMP/vloro.keychain-db"
@@ -31,7 +31,7 @@ codesign -d -r- "$APP" 2>&1 | tail -1
 rm -f dist/vloro-tel-mac.zip dist/vloro-tel-mac.dmg
 ditto -c -k --keepParent "$APP" dist/vloro-tel-mac.zip
 STAGE="$RUNNER_TEMP/dmg"; rm -rf "$STAGE"; mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/vloro tel.app"
+ditto "$APP" "$STAGE/vloro telefoon.app"
 ln -s /Applications "$STAGE/Apps"
-hdiutil create -volname "vloro tel" -srcfolder "$STAGE" -ov -format UDZO dist/vloro-tel-mac.dmg
+hdiutil create -volname "vloro telefoon" -srcfolder "$STAGE" -ov -format UDZO dist/vloro-tel-mac.dmg
 ls -la dist
