@@ -106,7 +106,8 @@ function createWindow() {
       shell.openExternal(`${BASE}/api/auth/google?app=1`);
       return true;
     }
-    if (u.origin !== BASE || u.hostname.endsWith("accounts.google.com")) {
+    // Inloglink van een testaccount: in de browser, anders ben je in de app opeens die testcollega
+    if (u.origin !== BASE || u.pathname.startsWith("/api/auth/link/") || u.hostname.endsWith("accounts.google.com")) {
       shell.openExternal(url);
       return true;
     }
