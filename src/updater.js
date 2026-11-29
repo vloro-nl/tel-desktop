@@ -22,6 +22,9 @@ let ready = null;
 let relaunchPath = null; // als de app een andere naam krijgt // { version, apply: () => Promise<void> }
 let busy = false;
 const log = (...a) => console.log("[update]", ...a);
+/* Electron ziet app.asar als een map, waardoor fs.rm in een .app vastloopt (ENOTEMPTY).
+   Op de Mac daarom gewoon rm -rf. */
+const rmrf = (p) => (isMac ? run("rm", ["-rf", p]) : fsp.rm(p, { recursive: true, force: true }));
 
 /** Ondertekening (certificaat) van een .app, om te checken dat de update echt van ons is. */
 async function authority(appPath) {
@@ -73,7 +76,7 @@ async function check(manual = false) {
     log("nieuwe versie", version);
     if (manual) say("downloading", { version });
     const dir = path.join(app.getPath("userData"), "update");
-    await fsp.rm(dir, { recursive: true, force: true });
+    await rmrf(dir);
     await fsp.mkdir(dir, { recursive: true });
     const file = path.join(dir, want);
     await download(asset.browser_download_url, file);
@@ -93,12 +96,12 @@ async function check(manual = false) {
         apply: async () => {
           const old = `${current}.oud`;
           const tmp = `${current}.nieuw`;
-          await fsp.rm(tmp, { recursive: true, force: true });
+          await rmrf(tmp);
           await run("ditto", [next, tmp]); // naast de huidige app, zelfde schijf
-          await fsp.rm(old, { recursive: true, force: true });
+          await rmrf(old);
           await fsp.rename(current, old);
           await fsp.rename(tmp, current);
-          fsp.rm(old, { recursive: true, force: true }).catch(() => {});
+          rmrf(old).catch(() => {});
           // Nieuwe naam voor de app? Dan ook het bestand hernoemen.
           const named = path.join(path.dirname(current), fresh);
           if (named !== current && !fs.existsSync(named)) {
