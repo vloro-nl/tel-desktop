@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld("VloroApp", {
   incoming: (json) => ipcRenderer.send("incoming", json),
   incomingGone: (id) => ipcRenderer.send("incoming-gone", id),
   unread: (n) => ipcRenderer.send("unread", n),
+  version: () => (process.argv.find((a) => a.startsWith("--vloro-version=")) || "").split("=")[1] || "",
+  checkUpdate: () => ipcRenderer.send("update-check"),
   notify: (json) => ipcRenderer.send("notify", json),
   notifyClose: (tag) => ipcRenderer.send("notify-close", tag),
 });

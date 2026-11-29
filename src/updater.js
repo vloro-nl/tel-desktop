@@ -35,19 +35,43 @@ async function download(url, file) {
   await fsp.writeFile(file, Buffer.from(await res.arrayBuffer()));
 }
 
-async function check() {
-  if (busy || ready || !app.isPackaged) return;
+/** Status voor de knop in Instellingen: checking | none | downloading | ready | installing | error */
+let report = () => {};
+const say = (state, extra = {}) => report({ state, current: app.getVersion(), ...extra });
+
+async function check(manual = false) {
+  if (ready) {
+    if (manual) say("ready", { version: ready.version });
+    return;
+  }
+  if (busy) return;
+  if (!app.isPackaged) {
+    if (manual) say("none");
+    return;
+  }
   busy = true;
+  if (manual) say("checking");
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { "User-Agent": "vloro-tel", Accept: "application/vnd.github+json" } });
-    if (!res.ok) return log("check", res.status);
+    if (!res.ok) {
+      log("check", res.status);
+      if (manual) say("error", { message: "GitHub niet bereikbaar" });
+      return;
+    }
     const rel = await res.json();
     const version = String(rel.tag_name || "").replace(/^v/, "");
-    if (!version || !newer(version, app.getVersion())) return;
+    if (!version || !newer(version, app.getVersion())) {
+      if (manual) say("none");
+      return;
+    }
     const want = isMac ? "vloro-tel-mac.zip" : "vloro-tel-win.exe";
     const asset = (rel.assets || []).find((a) => a.name === want);
-    if (!asset) return;
+    if (!asset) {
+      if (manual) say("none");
+      return;
+    }
     log("nieuwe versie", version);
+    if (manual) say("downloading", { version });
     const dir = path.join(app.getPath("userData"), "update");
     await fsp.rm(dir, { recursive: true, force: true });
     await fsp.mkdir(dir, { recursive: true });
@@ -93,9 +117,11 @@ async function check() {
       };
     }
     log("klaar om te installeren", version);
-    onReady?.(version);
+    if (manual) say("ready", { version });
+    onReady?.(version, manual);
   } catch (e) {
     log("mislukt", e.message);
+    if (manual) say("error", { message: e.message });
   } finally {
     busy = false;
   }
@@ -107,6 +133,7 @@ let onReady = null;
 async function install(relaunch = true) {
   if (!ready) return false;
   const r = ready;
+  say("installing", { version: r.version });
   ready = null;
   try {
     await r.apply(relaunch);
@@ -115,6 +142,7 @@ async function install(relaunch = true) {
     return true;
   } catch (e) {
     log("installeren mislukt", e.message);
+    say("error", { message: "Installeren mislukt" });
     return false;
   }
 }
@@ -123,11 +151,12 @@ async function install(relaunch = true) {
  * Start het bijwerken. canInstallNow(): mag het nu meteen (geen gesprek, venster niet in gebruik)?
  * readyCb(version): voor bv. een menu-item "Bijwerken naar …".
  */
-function startUpdater({ canInstallNow, readyCb }) {
-  onReady = (v) => {
+function startUpdater({ canInstallNow, readyCb, status }) {
+  report = status || report;
+  onReady = (v, manual) => {
     readyCb?.(v);
-    // Net opgestart en niemand bezig? Meteen bijwerken (duurt een paar seconden).
-    if (process.uptime() < 120 && canInstallNow()) void install();
+    // Zelf op "controleren" gedrukt, of net opgestart en niemand bezig: meteen bijwerken.
+    if ((manual && canInstallNow(true)) || (process.uptime() < 120 && canInstallNow())) void install();
   };
   setTimeout(() => void check(), 5000);
   setInterval(() => void check(), 4 * 60 * 60 * 1000);
@@ -137,4 +166,7 @@ function startUpdater({ canInstallNow, readyCb }) {
 
 const updateReady = () => (ready ? ready.version : null);
 
-module.exports = { startUpdater, install, updateReady };
+/** Knop "Controleren op updates" */
+const checkNow = () => void check(true);
+
+module.exports = { startUpdater, install, updateReady, checkNow };

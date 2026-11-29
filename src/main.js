@@ -17,7 +17,7 @@ const {
 } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
-const { startUpdater, install, updateReady } = require("./updater");
+const { startUpdater, install, updateReady, checkNow } = require("./updater");
 
 const BASE = "https://app.vloro.tel";
 const isMac = process.platform === "darwin";
@@ -82,6 +82,7 @@ function createWindow() {
     title: "vloro telefoon",
     show: false,
     webPreferences: {
+      additionalArguments: [`--vloro-version=${app.getVersion()}`],
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       sandbox: true,
@@ -277,6 +278,7 @@ ipcMain.on("notify-close", (_e, tag) => {
   notices.get(tag)?.close();
   notices.delete(tag);
 });
+ipcMain.on("update-check", () => checkNow());
 ipcMain.on("unread", (_e, n) => {
   const count = Number(n) || 0;
   if (isMac) app.dock?.setBadge(count ? String(count) : "");
@@ -294,6 +296,7 @@ function updateTray() {
       { label: inCall ? "Naar gesprek" : "vloro telefoon openen", click: () => { showWindow(); if (inCall) win?.loadURL(`${BASE}/gesprek`); } },
       { type: "separator" },
       ...(updateReady() ? [{ label: `Bijwerken naar ${updateReady()}`, click: () => void install() }, { type: "separator" }] : []),
+      { label: "Controleren op updates", click: () => checkNow() },
       { label: "Starten bij inloggen", type: "checkbox", checked: login, click: (i) => { app.setLoginItemSettings({ openAtLogin: i.checked, openAsHidden: true }); updateTray(); } },
       { type: "separator" },
       { label: "Stoppen", click: () => { quitting = true; app.quit(); } },
@@ -399,8 +402,10 @@ app.whenReady().then(async () => {
   createTray();
   win.webContents.once("did-finish-load", () => void setupPermissions());
   startUpdater({
-    canInstallNow: () => !inCall && !(win && win.isFocused()),
+    // Zelf gevraagd (knop): alleen niet tijdens een gesprek. Automatisch: ook niet als je de app gebruikt.
+    canInstallNow: (manual) => !inCall && (manual || !(win && win.isFocused())),
     readyCb: () => updateTray(),
+    status: (st) => toWeb("update", JSON.stringify(st)),
   });
   app.on("activate", () => showWindow());
 });
